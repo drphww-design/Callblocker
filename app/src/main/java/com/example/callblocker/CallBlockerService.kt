@@ -45,12 +45,29 @@ class CallBlockerService : CallScreeningService() {
         try {
             val handle = details.accountHandle
             if (handle == null) return null
-            val tm = getSystemService(TelephonyManager::class.java)
-                .createForPhoneAccountHandle(handle)
-            if (tm == null) return null
-            val info = getSystemService(SubscriptionManager::class.java)
-                .getActiveSubscriptionInfo(tm.subscriptionId)
-            return info?.simSlotIndex
+            val sm = getSystemService(SubscriptionManager::class.java)
+            val subs = sm.activeSubscriptionInfoList
+            if (subs == null) return null
+
+            var subId: Int? = null
+            try {
+                val tm = getSystemService(TelephonyManager::class.java)
+                    .createForPhoneAccountHandle(handle)
+                subId = tm?.subscriptionId
+            } catch (e: Exception) {
+            }
+
+            var match = subs.firstOrNull { it.subscriptionId == subId }
+            if (match == null) {
+                match = subs.firstOrNull { it.subscriptionId.toString() == handle.id }
+            }
+            if (match == null) {
+                match = subs.firstOrNull {
+                    val icc = it.iccId
+                    !icc.isNullOrEmpty() && handle.id.contains(icc)
+                }
+            }
+            return match?.simSlotIndex
         } catch (e: SecurityException) {
             return null
         }

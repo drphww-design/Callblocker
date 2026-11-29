@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatActivity
 class MainActivity : AppCompatActivity() {
 
     private val prefs by lazy { getSharedPreferences("settings", Context.MODE_PRIVATE) }
+    private lateinit var logView: TextView
 
     private val askPermissions = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -26,7 +27,7 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
 
         val pad = (16 * resources.displayMetrics.density).toInt()
-        val root = LinearLayout(this).apply {
+        val inner = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(pad, pad, pad, pad)
             layoutDirection = android.view.View.LAYOUT_DIRECTION_RTL
@@ -71,11 +72,33 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        root.addView(switch, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        root.addView(title)
-        root.addView(group)
-        root.addView(grant, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = pad })
-        setContentView(root)
+        val logTitle = TextView(this).apply {
+            text = "آخر المكالمات الواردة:"
+            textSize = 18f
+            setPadding(0, pad, 0, pad / 2)
+        }
+        logView = TextView(this).apply {
+            textSize = 13f
+            setTextIsSelectable(true)
+            layoutDirection = android.view.View.LAYOUT_DIRECTION_LTR
+        }
+
+        inner.addView(switch, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        inner.addView(title)
+        inner.addView(group)
+        inner.addView(grant, LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = pad })
+        inner.addView(logTitle)
+        inner.addView(logView)
+
+        val scroll = ScrollView(this)
+        scroll.addView(inner)
+        setContentView(scroll)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val log = prefs.getString("log", "") ?: ""
+        logView.text = if (log.isBlank()) "لا توجد مكالمات بعد" else log
     }
 
     private fun requestScreeningRole() {

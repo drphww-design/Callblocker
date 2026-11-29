@@ -41,14 +41,20 @@ class CallBlockerService : CallScreeningService() {
         }
     }
 
-    private fun slotOf(details: Call.Details): Int? = try {
-        val handle = details.accountHandle ?: return null
-        val tm = getSystemService(TelephonyManager::class.java)
-            .createForPhoneAccountHandle(handle) ?: return null
-        val info = getSystemService(SubscriptionManager::class.java)
-            .getActiveSubscriptionInfo(tm.subscriptionId)
-        info?.simSlotIndex
-    } catch (e: SecurityException) { null }
+    private fun slotOf(details: Call.Details): Int? {
+        try {
+            val handle = details.accountHandle
+            if (handle == null) return null
+            val tm = getSystemService(TelephonyManager::class.java)
+                .createForPhoneAccountHandle(handle)
+            if (tm == null) return null
+            val info = getSystemService(SubscriptionManager::class.java)
+                .getActiveSubscriptionInfo(tm.subscriptionId)
+            return info?.simSlotIndex
+        } catch (e: SecurityException) {
+            return null
+        }
+    }
 
     private fun isInContacts(number: String): Boolean {
         val uri = Uri.withAppendedPath(
